@@ -75,11 +75,7 @@ dependencies {
     }
     implementation project.deps.kubernetesClientApi
     runtimeOnly "io.fabric8:kubernetes-client:${project.versions.kubernetesClientApi}"
-    constraints {
-        implementation 'io.vertx:vertx-web-client:4.5.36' // Upgrade transitive version within fabric kubernetes-client
-    }
-    implementation platform('com.fasterxml.jackson:jackson-bom:2.23.0') // Control Jackson version used by kubernetes client
-    implementation platform('org.slf4j:slf4j-bom:2.0.20') // Control SLF4J version used by client Jackson version used by kubernetes client
+    implementation platform('io.vertx:vertx-dependencies:5.2.3') // Upgrade transitive version within fabric kubernetes-client
     runtimeOnly 'org.slf4j:slf4j-simple'
     implementation 'com.github.spullara.mustache.java:compiler:0.9.14'
     implementation 'org.freemarker:freemarker:2.3.35'
