@@ -18,14 +18,15 @@ package cd.go.contrib.elasticagent;
 
 import cd.go.contrib.elasticagent.requests.CreateAgentRequest;
 import cd.go.contrib.elasticagent.utils.Size;
-import com.fasterxml.jackson.core.JsonFactory;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import com.github.mustachejava.DefaultMustacheFactory;
 import com.github.mustachejava.Mustache;
 import com.github.mustachejava.MustacheFactory;
 import io.fabric8.kubernetes.api.model.*;
 import io.fabric8.kubernetes.client.KubernetesClient;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.dataformat.yaml.YAMLMapper;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -225,7 +226,7 @@ public class KubernetesInstanceFactory {
     }
 
     private KubernetesInstance createUsingPodYaml(CreateAgentRequest request, PluginSettings settings, KubernetesClient client, PluginRequest pluginRequest) {
-        ObjectMapper mapper = new ObjectMapper(new YAMLFactory());
+        ObjectMapper mapper = YAMLMapper.builder().build();
         String podYaml = request.elasticProfileProperties().get(POD_CONFIGURATION.getKey());
         String templatizedPodYaml = getTemplatedPodSpec(podYaml);
 
@@ -233,7 +234,7 @@ public class KubernetesInstanceFactory {
         try {
             elasticAgentPod = mapper.readValue(templatizedPodYaml, Pod.class);
             setPodNameIfNecessary(elasticAgentPod, podYaml);
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             //ignore error here, handle this inside validate profile!
             LOG.error(e.getMessage());
         }
@@ -249,10 +250,10 @@ public class KubernetesInstanceFactory {
         Pod elasticAgentPod = new Pod();
         ObjectMapper mapper;
         if ("json".equalsIgnoreCase(fileType)) {
-            mapper = new ObjectMapper(new JsonFactory());
+            mapper = JsonMapper.builder().build();
         }
         else if ("yaml".equalsIgnoreCase(fileType)) {
-            mapper = new ObjectMapper(new YAMLFactory());
+            mapper = YAMLMapper.builder().build();
         }
         else {
             throw new IllegalArgumentException("RemoteFileType value should be one of `json` or `yaml`.");
@@ -268,7 +269,7 @@ public class KubernetesInstanceFactory {
             setPodNameIfNecessary(elasticAgentPod, spec);
             Files.deleteIfExists(podSpecFile);
             LOG.debug(format("Deleted {0}", podSpecFile));
-        } catch (IOException e) {
+        } catch (IOException | JacksonException e) {
             //ignore error here, handle this inside validate profile!
             LOG.error(e.getMessage());
         }
