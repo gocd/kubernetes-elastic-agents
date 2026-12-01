@@ -20,13 +20,12 @@ import cd.go.contrib.elasticagent.KubernetesInstanceFactory;
 import cd.go.contrib.elasticagent.RequestExecutor;
 import cd.go.contrib.elasticagent.model.Metadata;
 import cd.go.contrib.elasticagent.requests.ProfileValidateRequest;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import com.thoughtworks.go.plugin.api.response.DefaultGoPluginApiResponse;
 import com.thoughtworks.go.plugin.api.response.GoPluginApiResponse;
 import io.fabric8.kubernetes.api.model.Pod;
+import tools.jackson.core.JacksonException;
+import tools.jackson.dataformat.yaml.YAMLMapper;
 
-import java.io.IOException;
 import java.util.*;
 
 import static cd.go.contrib.elasticagent.KubernetesPlugin.LOG;
@@ -127,14 +126,14 @@ public class ProfileValidateRequestExecutor implements RequestExecutor {
             return;
         }
 
-        ObjectMapper mapper = new ObjectMapper(new YAMLFactory());
+        YAMLMapper mapper = YAMLMapper.builder().build();
         try {
             Pod pod = mapper.readValue(KubernetesInstanceFactory.getTemplatedPodSpec(podYaml), Pod.class);
 
             if (!isBlank(pod.getMetadata().getGenerateName())) {
                 addError(result, key, "Invalid Pod Yaml. generateName field is not supported by GoCD. Please use {{ POD_POSTFIX }} instead.");
             }
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             addError(result, key, "Invalid Pod Yaml.");
         }
     }

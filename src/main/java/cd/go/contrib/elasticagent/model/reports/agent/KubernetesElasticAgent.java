@@ -18,14 +18,13 @@ package cd.go.contrib.elasticagent.model.reports.agent;
 
 import cd.go.contrib.elasticagent.Constants;
 import cd.go.contrib.elasticagent.model.JobIdentifier;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import io.fabric8.kubernetes.api.model.Container;
 import io.fabric8.kubernetes.api.model.ContainerStatus;
 import io.fabric8.kubernetes.api.model.Event;
 import io.fabric8.kubernetes.api.model.Pod;
 import io.fabric8.kubernetes.client.KubernetesClient;
+import tools.jackson.core.JacksonException;
+import tools.jackson.dataformat.yaml.YAMLMapper;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -134,11 +133,11 @@ public class KubernetesElasticAgent {
     }
 
     private static String getPodConfiguration(Pod pod) {
-        ObjectMapper mapper = new ObjectMapper(new YAMLFactory());
+        YAMLMapper mapper = YAMLMapper.builder().build();
 
         try {
             return mapper.writeValueAsString(pod);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             return "Failed to get Pod Configuration!";
         }
     }
