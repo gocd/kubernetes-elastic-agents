@@ -40,6 +40,7 @@ import org.mockito.Mock;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 import static cd.go.contrib.elasticagent.Constants.JOB_IDENTIFIER_LABEL_KEY;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -131,6 +132,21 @@ public class AgentStatusReportExecutorTest {
 
         assertThat(response.responseCode()).isEqualTo(200);
         assertThat(response.responseBody()).isEqualTo("{\"view\":\"my-view\"}");
+    }
+
+    @Test
+    public void shouldMaskSensitiveValuesInAgentStatusReport() {
+        Pod pod = createDefaultPod();
+        pod.getMetadata().setName(elasticAgentId);
+        pod.getMetadata().setAnnotations(Map.of(JOB_IDENTIFIER_LABEL_KEY, "{}", "Environment", "DEPLOY_TOKEN=some-token", "PodConfiguration", "some-token", "Image", "some-image"));
+        pod.getSpec().getContainers().get(0).setEnv(List.of(
+                new EnvVar("DEPLOY_TOKEN", "some-token", null),
+                new EnvVar("OTHER", "value", null)));
+
+        KubernetesElasticAgent agent = KubernetesElasticAgent.fromPod(client, pod, null);
+
+        assertThat(agent.getContainerDetails().get(0).getEnv()).isEqualTo("DEPLOY_TOKEN: ****\nOTHER: value");
+        assertThat(agent.getConfiguration()).contains("DEPLOY_TOKEN", "OTHER", "some-image").doesNotContain("some-token");
     }
 
     @Test

@@ -20,14 +20,20 @@ import cd.go.contrib.elasticagent.Constants;
 import cd.go.contrib.elasticagent.model.JobIdentifier;
 import io.fabric8.kubernetes.api.model.Container;
 import io.fabric8.kubernetes.api.model.ContainerStatus;
+import io.fabric8.kubernetes.api.model.EnvVarBuilder;
 import io.fabric8.kubernetes.api.model.Event;
 import io.fabric8.kubernetes.api.model.Pod;
+import io.fabric8.kubernetes.api.model.PodBuilder;
 import io.fabric8.kubernetes.client.KubernetesClient;
 import tools.jackson.core.JacksonException;
 import tools.jackson.dataformat.yaml.YAMLMapper;
 
 import java.util.ArrayList;
 import java.util.List;
+
+import static cd.go.contrib.elasticagent.executors.GetProfileMetadataExecutor.ENVIRONMENT;
+import static cd.go.contrib.elasticagent.executors.GetProfileMetadataExecutor.POD_CONFIGURATION;
+import static cd.go.contrib.elasticagent.utils.Util.maskIfSensitive;
 
 public class KubernetesElasticAgent {
     private JobIdentifier jobIdentifier;
@@ -38,7 +44,8 @@ public class KubernetesElasticAgent {
     private ArrayList<GoCDContainerLog> containerLogs;
     private String configuration;
 
-    public static KubernetesElasticAgent fromPod(KubernetesClient client, Pod pod, JobIdentifier jobIdentifier) {
+    public static KubernetesElasticAgent fromPod(KubernetesClient client, Pod originalPod, JobIdentifier jobIdentifier) {
+        Pod pod = withMaskedValues(originalPod);
         KubernetesElasticAgent agent = new KubernetesElasticAgent();
         agent.jobIdentifier = getJobIdentifier(pod, jobIdentifier);
         agent.elasticAgentId = pod.getMetadata().getName();
@@ -49,6 +56,16 @@ public class KubernetesElasticAgent {
         agent.containerLogs = getContainerLogs(client, pod, containerStatuses);
         agent.configuration = getPodConfiguration(pod);
         return agent;
+    }
+
+    private static Pod withMaskedValues(Pod pod) {
+        Pod masked = new PodBuilder(pod)
+                .accept(EnvVarBuilder.class, env -> env.withValue(maskIfSensitive(env.getName(), env.getValue())))
+                .build();
+        // The plugin annotates pods with the elastic profile, whose properties can also contain environment variables
+        List.of(ENVIRONMENT.getKey(), POD_CONFIGURATION.getKey())
+                .forEach(key -> masked.getMetadata().getAnnotations().computeIfPresent(key, (k, v) -> "****"));
+        return masked;
     }
 
     private static ArrayList<GoCDContainerDetails> getContainerDetails(List<Container> containers, List<ContainerStatus> containerStatuses) {

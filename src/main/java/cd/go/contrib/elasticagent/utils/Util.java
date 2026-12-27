@@ -28,8 +28,10 @@ import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.util.Properties;
 import java.util.function.Consumer;
+import java.util.regex.Pattern;
 
 public class Util {
+    private static final Pattern SENSITIVE_NAME = Pattern.compile("TOKEN|KEY|SECRET|PASS|CRED", Pattern.CASE_INSENSITIVE);
     public static final Gson GSON = new GsonBuilder()
             .setFieldNamingPolicy(FieldNamingPolicy.LOWER_CASE_WITH_UNDERSCORES)
             .excludeFieldsWithoutExposeAnnotation()
@@ -114,4 +116,11 @@ public class Util {
             }
         }
     };
+
+    public static String maskIfSensitive(String name, String value) {
+        if (value == null) {
+            return null;
+        }
+        return SENSITIVE_NAME.matcher(name).find() ? "****" : value.replaceAll("://[^/\\s]+@", "://****@");
+    }
 }
